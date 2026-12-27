@@ -21,6 +21,17 @@ Everything runs locally: the browser never receives the Home Assistant token.
   UI), streak, XP/levels, virtual Camino de Santiago (770 km) and achievements.
 - CSV export of sessions.
 
+## Prior art and credits
+
+The gamification concepts (daily step goal, streaks, levels/XP, achievements
+and the virtual Camino de Santiago) are inspired by
+[mutonby/walkpad](https://github.com/mutonby/walkpad) (MIT), which targets
+KingSmith treadmills on macOS. This project is an independent implementation:
+it reads from Home Assistant over REST instead of owning the Bluetooth
+connection, stores sessions in SQLite, is treadmill-agnostic via configurable
+entities, and adds guarded controls plus Host/Origin/Content-Type checks.
+No code was copied from WalkPad.
+
 ## Quick start
 
 ```bash
