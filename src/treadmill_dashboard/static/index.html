@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cinta de correr · Panel</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="logo" aria-hidden="true">🏃</span>
+    <div>
+      <h1>Cinta de correr</h1>
+      <p class="subtitle">Panel local · Home Assistant</p>
+    </div>
+  </div>
+  <div class="status-wrap">
+    <span id="status-badge" class="badge offline">Sin conexión</span>
+    <span id="updated" class="muted"></span>
+  </div>
+</header>
+
+<main class="layout">
+  <section id="offline-banner" class="banner hidden">
+    No se puede leer el estado de la cinta. Comprueba que Home Assistant responde.
+  </section>
+
+  <section class="card hero">
+    <div class="hero-main">
+      <div class="speed"><span id="speed-value">0.0</span><span class="unit">km/h</span></div>
+      <div class="status-line">
+        <span id="status-text">—</span>
+        <span class="dot">·</span>
+        objetivo <span id="target-value">—</span> km/h
+      </div>
+      <div id="active-session" class="muted small"></div>
+    </div>
+    <div class="controls">
+      <div class="buttons">
+        <button id="btn-start" class="btn primary" type="button">▶ Iniciar</button>
+        <button id="btn-pause" class="btn" type="button">⏸ Pausa</button>
+        <button id="btn-stop" class="btn danger" type="button">■ Parar</button>
+      </div>
+      <form id="speed-form" class="speed-form">
+        <label for="speed-input">Velocidad objetivo (km/h)</label>
+        <div class="row">
+          <input id="speed-input" type="number" min="1" max="12" step="0.1" value="2.0">
+          <button class="btn" type="submit">Aplicar</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <section class="stats-grid">
+    <div class="card stat"><span class="stat-label">Distancia hoy</span><strong id="stat-distance">—</strong></div>
+    <div class="card stat"><span class="stat-label">Tiempo activo hoy</span><strong id="stat-time">—</strong></div>
+    <div class="card stat"><span class="stat-label">Pasos hoy</span><strong id="stat-steps">—</strong></div>
+    <div class="card stat"><span class="stat-label">Calorías hoy</span><strong id="stat-calories">—</strong></div>
+  </section>
+
+  <section class="card goal-card">
+    <div class="card-head">
+      <h2>Objetivo diario</h2>
+      <form id="goal-form" class="goal-form">
+        <input id="goal-input" type="number" min="1000" max="30000" step="500" aria-label="Objetivo de pasos">
+        <button class="btn small" type="submit">Guardar</button>
+      </form>
+    </div>
+    <div class="progress"><div id="goal-bar" class="progress-bar"></div></div>
+    <div class="goal-meta"><span id="goal-text">—</span><span id="goal-percent">0 %</span></div>
+  </section>
+
+  <section class="two-col">
+    <div class="card">
+      <h2>Racha</h2>
+      <div class="big-number"><span id="streak-value">0</span> días</div>
+      <p class="muted" id="streak-text">Cumple el objetivo diario para mantenerla.</p>
+    </div>
+    <div class="card">
+      <h2>Nivel</h2>
+      <div class="level-row"><strong id="level-name">—</strong><span id="level-xp" class="muted"></span></div>
+      <div class="progress"><div id="level-bar" class="progress-bar alt"></div></div>
+    </div>
+  </section>
+
+  <section class="card camino-card">
+    <div class="card-head">
+      <h2>Camino de Santiago virtual</h2>
+      <span id="camino-percent" class="badge soft">0 %</span>
+    </div>
+    <div class="progress"><div id="camino-bar" class="progress-bar gold"></div></div>
+    <div class="goal-meta"><span id="camino-km">0 / 770 km</span><span id="camino-left"></span></div>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2>Últimos 7 días</h2><span class="muted">distancia (m)</span></div>
+    <div id="chart" class="chart" role="img" aria-label="Distancia de los últimos 7 días"></div>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h2>Sesiones</h2><a class="btn small" href="/api/export.csv">Exportar CSV</a></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Inicio</th><th>Duración</th><th>Distancia</th><th>Pasos</th><th>Vel. máx.</th></tr></thead>
+        <tbody id="sessions-body"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card achievements">
+    <h2>Logros</h2>
+    <div id="achievements" class="badges"></div>
+  </section>
+</main>
+
+<div id="toast" class="toast hidden" role="status"></div>
+<script src="/app.js"></script>
+</body>
+</html>

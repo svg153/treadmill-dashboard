@@ -1,0 +1,15 @@
+services:
+  treadmill-dashboard:
+    build: .
+    image: treadmill-dashboard:0.1.0
+    container_name: treadmill-dashboard
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8766:8766"
+    env_file:
+      - .env
+    volumes:
+      - treadmill-data:/data
+
+volumes:
+  treadmill-data:
