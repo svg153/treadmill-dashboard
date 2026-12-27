@@ -48,6 +48,7 @@ for the dashboard user; it only needs to read the treadmill states and call
 | `STRIDE_LENGTH_M` | `0.70` | Stride used when estimating steps |
 | `GOAL_STEPS` | `8000` | Fallback daily goal if the HA goal entity is unavailable |
 | `CAMINO_KM` | `770.0` | Gamification route length |
+| `ALLOWED_HOSTS` | `127.0.0.1,localhost,::1` | Comma-separated Host allowlist (add your reverse-proxy hostname if used) |
 | `ENTITY_STATUS` | `sensor.toputuretp6_status` | Treadmill status entity |
 | `ENTITY_SPEED` | `sensor.toputuretp6_speed` | Speed entity |
 | `ENTITY_DISTANCE` | `sensor.toputuretp6_distance` | Distance entity |
@@ -89,9 +90,16 @@ On Windows Docker Desktop use `HA_URL=http://host.docker.internal:8123` in
   in `safety_key` state, or when it is offline. Only a human should click it,
   with the safety key inserted and standing next to the machine.
 - Stop and pause never require confirmation.
-- The dashboard has no authentication of its own. Bind it to localhost/LAN
-  only or put it behind an authenticating reverse proxy; do not expose it to
-  the Internet.
+- The dashboard has no user authentication of its own. Bind it to localhost
+  (default) or put it behind an authenticating reverse proxy; do not expose it
+  to the Internet.
+- Cross-site and DNS-rebinding guards are enforced: requests with a `Host`
+  header outside `ALLOWED_HOSTS` are rejected, mutating endpoints require
+  `Content-Type: application/json` (forces a CORS preflight, which is not
+  answered), and any `Origin` header must match the request `Host`. Add your
+  reverse-proxy hostname to `ALLOWED_HOSTS` when serving through Caddy/nginx.
+  Home Assistant error details are logged server-side only, not returned to
+  clients.
 
 ## Development
 

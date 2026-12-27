@@ -29,6 +29,7 @@ class Settings:
     stride_length_m: float = 0.70
     default_goal_steps: int = 8000
     camino_km: float = 770.0
+    allowed_hosts: tuple[str, ...] = ("127.0.0.1", "localhost", "::1")
     entities: dict[str, str] = field(
         default_factory=lambda: {
             "status": "sensor.toputuretp6_status",
@@ -90,6 +91,11 @@ class Settings:
             stride_length_m=float(env.get("STRIDE_LENGTH_M", "0.70")),
             default_goal_steps=int(env.get("GOAL_STEPS", "8000")),
             camino_km=float(env.get("CAMINO_KM", "770.0")),
+            allowed_hosts=tuple(
+                host.strip().lower().strip("[]")
+                for host in env.get("ALLOWED_HOSTS", "127.0.0.1,localhost,::1").split(",")
+                if host.strip()
+            ),
             entities=entities,
             buttons=buttons,
         )

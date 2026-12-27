@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 import threading
 from collections import defaultdict
 from collections.abc import Callable
@@ -9,6 +10,8 @@ from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
 from .store import SessionStore
+
+_LOGGER = logging.getLogger(__name__)
 
 VALID_PERIODS = ("day", "week", "month", "year", "total")
 LEVELS: tuple[tuple[int, str], ...] = (
@@ -129,9 +132,10 @@ class SessionTracker:
                 raw = fetcher()
                 self.process(raw)
             except Exception as err:  # keep polling regardless of HA hiccups
+                _LOGGER.warning("Home Assistant poll failed: %s", err)
                 with self._lock:
                     self._online = False
-                    self._last_error = str(err)
+                    self._last_error = "upstream_error"
             if self._stop.wait(self.poll_interval_s):
                 break
 

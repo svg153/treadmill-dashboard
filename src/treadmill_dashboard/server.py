@@ -36,6 +36,17 @@ CSP = (
 MAX_BODY = 4096
 
 
+def normalize_host(value: str) -> str:
+    """Return a lower-case hostname from a Host header (strip port and brackets)."""
+    host = value.strip().lower()
+    if host.startswith("["):
+        end = host.find("]")
+        return host[1:end] if end != -1 else host
+    if ":" in host:
+        return host.rsplit(":", 1)[0]
+    return host
+
+
 class DashboardApp:
     """Application state shared by request handlers."""
 
@@ -77,7 +88,8 @@ class DashboardApp:
                 {"entity_id": self.settings.buttons[action]},
             )
         except HomeAssistantError as err:
-            return HTTPStatus.BAD_GATEWAY, {"error": "ha_error", "detail": str(err)}
+            _LOGGER.warning("Home Assistant error: %s", err)
+            return HTTPStatus.BAD_GATEWAY, {"error": "ha_error"}
         return HTTPStatus.OK, {"ok": True, "action": action}
 
     def set_speed(self, body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
@@ -99,7 +111,8 @@ class DashboardApp:
                 {"entity_id": self.settings.entities["target_speed"], "value": speed},
             )
         except HomeAssistantError as err:
-            return HTTPStatus.BAD_GATEWAY, {"error": "ha_error", "detail": str(err)}
+            _LOGGER.warning("Home Assistant error: %s", err)
+            return HTTPStatus.BAD_GATEWAY, {"error": "ha_error"}
         return HTTPStatus.OK, {"ok": True, "speed": speed}
 
     def set_goal(self, body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
@@ -116,7 +129,8 @@ class DashboardApp:
                 {"entity_id": self.settings.entities["goal"], "value": goal},
             )
         except HomeAssistantError as err:
-            return HTTPStatus.BAD_GATEWAY, {"error": "ha_error", "detail": str(err)}
+            _LOGGER.warning("Home Assistant error: %s", err)
+            return HTTPStatus.BAD_GATEWAY, {"error": "ha_error"}
         return HTTPStatus.OK, {"ok": True, "goal": goal}
 
     def export_csv(self) -> str:
@@ -205,6 +219,29 @@ class RequestHandler(BaseHTTPRequestHandler):
             {"Cache-Control": "no-store"},
         )
 
+    def _host_allowed(self) -> bool:
+        header = self.headers.get("Host")
+        return bool(header) and normalize_host(header) in self.app.settings.allowed_hosts
+
+    def _reject_foreign_host(self) -> bool:
+        if self._host_allowed():
+            return False
+        self._send_json(HTTPStatus.FORBIDDEN, {"error": "invalid_host"})
+        return True
+
+    def _origin_matches_host(self) -> bool:
+        origin = self.headers.get("Origin")
+        if origin is None:
+            return True
+        if origin.strip().lower() == "null":
+            return False
+        try:
+            origin_netloc = urlsplit(origin).netloc.lower()
+        except ValueError:
+            return False
+        host = (self.headers.get("Host") or "").strip().lower()
+        return bool(origin_netloc) and origin_netloc == host
+
     def _read_json(self) -> dict[str, Any] | None:
         try:
             length = int(self.headers.get("Content-Length", "0"))
@@ -222,6 +259,8 @@ class RequestHandler(BaseHTTPRequestHandler):
         self.do_GET()
 
     def do_GET(self) -> None:
+        if self._reject_foreign_host():
+            return
         parsed = urlsplit(self.path)
         path = parsed.path
         query = parse_qs(parsed.query)
@@ -269,6 +308,16 @@ class RequestHandler(BaseHTTPRequestHandler):
         self._send(HTTPStatus.OK, file_path.read_bytes(), content_type, headers)
 
     def do_POST(self) -> None:
+        if self._reject_foreign_host():
+            return
+        content_type = self.headers.get("Content-Type", "").split(";")[0].strip().lower()
+        if content_type != "application/json":
+            return self._send_json(
+                HTTPStatus.UNSUPPORTED_MEDIA_TYPE,
+                {"error": "unsupported_media_type"},
+            )
+        if not self._origin_matches_host():
+            return self._send_json(HTTPStatus.FORBIDDEN, {"error": "invalid_origin"})
         parsed = urlsplit(self.path)
         path = parsed.path
         body = self._read_json()

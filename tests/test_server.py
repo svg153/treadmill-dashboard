@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import http.client
 import json
 import threading
 import urllib.error
 import urllib.request
 from typing import Any
+from urllib.parse import urlsplit
 
 from treadmill_dashboard.config import Settings
 from treadmill_dashboard.server import DashboardApp, DashboardServer
@@ -182,6 +184,82 @@ def test_control_guards_and_service_calls() -> None:
         )
         status, payload, _ = request(base, "POST", "/api/goal", {"goal": 10})
         assert status == 400
+    finally:
+        teardown(server, store)
+
+
+def raw_request(
+    base: str, method: str, path: str, headers: dict[str, str], body: bytes = b""
+) -> tuple[int, Any]:
+    parsed = urlsplit(base)
+    conn = http.client.HTTPConnection(parsed.hostname, parsed.port, timeout=5)
+    conn.putrequest(method, path, skip_host=True, skip_accept_encoding=True)
+    for key, value in headers.items():
+        conn.putheader(key, value)
+    if body:
+        conn.putheader("Content-Length", str(len(body)))
+    conn.endheaders(body)
+    response = conn.getresponse()
+    data = response.read().decode("utf-8")
+    status = response.status
+    conn.close()
+    try:
+        payload = json.loads(data)
+    except json.JSONDecodeError:
+        payload = data
+    return status, payload
+
+
+def test_host_origin_and_content_type_guards() -> None:
+    server, base, _ha, store, tracker = make_server()
+    try:
+        tracker.process(snap("idle"))
+        port = urlsplit(base).port
+        status, payload = raw_request(base, "GET", "/api/health", {"Host": "evil.example"})
+        assert status == 403
+        assert payload["error"] == "invalid_host"
+
+        status, _ = raw_request(base, "GET", "/api/health", {"Host": f"127.0.0.1:{port}"})
+        assert status == 200
+
+        body = json.dumps({"action": "stop"}).encode()
+        status, payload = raw_request(
+            base,
+            "POST",
+            "/api/control",
+            {"Host": f"127.0.0.1:{port}", "Content-Type": "text/plain"},
+            body,
+        )
+        assert status == 415
+        assert payload["error"] == "unsupported_media_type"
+
+        status, payload = raw_request(
+            base,
+            "POST",
+            "/api/control",
+            {
+                "Host": f"127.0.0.1:{port}",
+                "Content-Type": "application/json",
+                "Origin": "http://evil.example",
+            },
+            body,
+        )
+        assert status == 403
+        assert payload["error"] == "invalid_origin"
+
+        status, payload = raw_request(
+            base,
+            "POST",
+            "/api/control",
+            {
+                "Host": f"127.0.0.1:{port}",
+                "Content-Type": "application/json",
+                "Origin": base,
+            },
+            body,
+        )
+        assert status == 200
+        assert payload["ok"] is True
     finally:
         teardown(server, store)
 
