@@ -123,3 +123,14 @@ pytest -q
 ## License
 
 MIT — see [LICENSE](LICENSE).
+
+[![CI](https://github.com/svg153/treadmill-dashboard/actions/workflows/ci.yml/badge.svg)](https://github.com/svg153/treadmill-dashboard/actions/workflows/ci.yml)
+
+## Architecture
+
+```mermaid
+flowchart LR
+  T[Toputure TP6 treadmill] -->|FTMS/BLE| H[Home Assistant]
+  H -->|API| D[treadmill-dashboard]
+  D --> U[Browser UI: sessions, stats, safe controls]
+```
